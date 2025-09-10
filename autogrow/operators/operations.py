@@ -540,17 +540,24 @@ def test_source_smiles_convert(smile_info: List[str]) -> Union[List[str], str]:
             + "entry in source compound list.\n"
         )
         return f"{printout}\tRemoving: {smile_info}"
-    if len(smile_info) == 1:
-        printout = (
-            "REMOVING SMILES FROM SOURCE LIST: Unformatted or blank "
-            + "entry in source compound list.\n"
-        )
-        printout += f"\tRemoving: {smile_info}"
-        return printout
+    
+    # Handle CompoundInfo objects from the new type system
+    if isinstance(smile_info, CompoundInfo):
+        smile_str = smile_info.smiles
+        smile_id = str(smile_info.name)
+    else:
+        # Handle legacy list/tuple format
+        if len(smile_info) == 1:
+            printout = (
+                "REMOVING SMILES FROM SOURCE LIST: Unformatted or blank "
+                + "entry in source compound list.\n"
+            )
+            printout += f"\tRemoving: {smile_info}"
+            return printout
 
-    # separate out SMILES str and ID
-    smile_str = smile_info[0]
-    smile_id = str(smile_info[1])
+        # separate out SMILES str and ID
+        smile_str = smile_info[0]
+        smile_id = str(smile_info[1])
 
     if type(smile_str) is not type(""):
         printout = (
@@ -685,7 +692,8 @@ def get_complete_list_prev_gen_or_source_compounds(
     )
     usable_list_of_smiles = [x for x in usable_list_of_smiles if x is not None]
     print_errors = [x for x in usable_list_of_smiles if type(x) is str]
-    usable_list_of_smiles = [x for x in usable_list_of_smiles if type(x) is list]
+    # Accept both list format (legacy) and CompoundInfo objects (new)
+    usable_list_of_smiles = [x for x in usable_list_of_smiles if type(x) is list or isinstance(x, CompoundInfo)]
     for x in print_errors:
         print(x)
 
@@ -955,8 +963,9 @@ def make_pass_through_list(
                 num_elite_to_advance_from_previous_gen,
             )
         )
+    # Accept both list format (legacy) and CompoundInfo objects (new)
     smiles_from_previous_gen_list = [
-        x for x in smiles_from_previous_gen_list if type(x) == list
+        x for x in smiles_from_previous_gen_list if type(x) == list or isinstance(x, CompoundInfo)
     ]
 
     if generation_num == 0 and params["filter_source_compounds"] is True:
@@ -1087,9 +1096,13 @@ def save_generation_smi(
     # write as a tab delineated .smi file
     with open(output_file_name, "w") as f:
         for smile in formatted_smile_list:
-            # smile_string = smile[0]
-            # smile_id = smile[1]
-            x = str(smile[0] + "\t" + str(smile[1]) + "\n")
+            # Handle both list format (legacy) and CompoundInfo objects (new)
+            if isinstance(smile, CompoundInfo):
+                x = str(smile.smiles + "\t" + str(smile.name) + "\n")
+            else:
+                # smile_string = smile[0]
+                # smile_id = smile[1]
+                x = str(smile[0] + "\t" + str(smile[1]) + "\n")
             f.write(x)
 
     sys.stdout.flush()
@@ -1137,7 +1150,21 @@ def save_ligand_list(
     # save to a new output smiles file. ie. save to ranked_smiles_file
     with open(output_file_name, "w") as output:
         for chosen_ligand in list_of_chosen_ligands:
-            output_line = "\t".join(chosen_ligand.to_list()) + "\n"
+            # Handle both CompoundInfo objects and list format
+            if hasattr(chosen_ligand, 'to_list'):
+                # CompoundInfo object with to_list method
+                output_line = "\t".join(chosen_ligand.to_list()) + "\n"
+            elif isinstance(chosen_ligand, list):
+                # Legacy list format
+                output_line = "\t".join(str(x) for x in chosen_ligand) + "\n"
+            else:
+                # Handle CompoundInfo without to_list method
+                from autogrow.types import CompoundInfo
+                if isinstance(chosen_ligand, CompoundInfo):
+                    output_line = f"{chosen_ligand.smiles}\t{chosen_ligand.name}\n"
+                else:
+                    # Fallback for unexpected types
+                    output_line = str(chosen_ligand) + "\n"
             output.write(output_line)
 
     sys.stdout.flush()

@@ -100,7 +100,10 @@ def get_average_score_per_gen(
                     gen_affinity_sum = gen_affinity_sum + float(choice_list[-2])
                     num_lines_counter = num_lines_counter + 1.0
 
-            gen_affinity_average = gen_affinity_sum / num_lines_counter
+            if num_lines_counter > 0:
+                gen_affinity_average = gen_affinity_sum / num_lines_counter
+            else:
+                gen_affinity_average = 0.0
 
             gen_num = os.path.basename(rank_file).split("_")[1]
             gen_name = f"generation_{gen_num}"

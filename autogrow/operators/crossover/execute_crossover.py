@@ -15,7 +15,7 @@ import __future__
 
 import random
 import copy
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Union
 
 from autogrow.types import CompoundInfo
 import rdkit  # type: ignore
@@ -115,19 +115,30 @@ def find_random_lig2(
     random.shuffle(shuffled_num_list)
 
     # Convert lig1 into an RDkit mol
-    lig1_string = ligand1_pair[0]
+    # Handle both CompoundInfo objects and list format
+    from autogrow.types import CompoundInfo
+    if isinstance(ligand1_pair, CompoundInfo):
+        lig1_string = ligand1_pair.smiles
+    else:
+        lig1_string = ligand1_pair[0]
     lig1_mol = convert_mol_from_smiles(lig1_string)
 
     while count < len(ligands_list) - 1:
         rand_num = shuffled_num_list[count]
         mol2_pair = ligands_list[rand_num]
 
-        if mol2_pair[0] == lig1_string:
+        # Handle both CompoundInfo objects and list format for mol2_pair
+        if isinstance(mol2_pair, CompoundInfo):
+            mol2_string = mol2_pair.smiles
+        else:
+            mol2_string = mol2_pair[0]
+
+        if mol2_string == lig1_string:
             count += 1
             continue
 
-        # Convert lig1 into an RDkit mol
-        lig_2_string = mol2_pair[0]
+        # Convert lig2 into an RDkit mol
+        lig_2_string = mol2_string
         lig2_mol = convert_mol_from_smiles(lig_2_string)
 
         if lig2_mol is None:
@@ -270,12 +281,21 @@ def make_crossovers(
                 child_lig_smile = i[0]
 
                 # get the ID for the parent of a child mol
-                parent_lig1_id = i[1][1]
-                parent_lig_2_id = i[2][1]
+                # Handle both CompoundInfo objects and list format
+                from autogrow.types import CompoundInfo
+                if isinstance(i[1], CompoundInfo):
+                    parent_lig1_id = i[1].name
+                else:
+                    parent_lig1_id = i[1][1]
+                    
+                if isinstance(i[2], CompoundInfo):
+                    parent_lig_2_id = i[2].name
+                else:
+                    parent_lig_2_id = i[2][1]
 
                 # get the unique ID (last few diget ID of the parent mol)
-                parent_lig1_id = parent_lig1_id.split(")")[-1]
-                parent_lig_2_id = parent_lig_2_id.split(")")[-1]
+                parent_lig1_id = str(parent_lig1_id).split(")")[-1]
+                parent_lig_2_id = str(parent_lig_2_id).split(")")[-1]
 
                 # Make a list of all smiles and smile_id's of all previously
                 # made smiles in this generation
@@ -351,7 +371,12 @@ def run_smiles_merge_prescreen(
         found return None.
     """
 
-    ligand_1_string = ligand1_pair[0]
+    # Handle both CompoundInfo objects and list format
+    from autogrow.types import CompoundInfo
+    if isinstance(ligand1_pair, CompoundInfo):
+        ligand_1_string = ligand1_pair.smiles
+    else:
+        ligand_1_string = ligand1_pair[0]
 
     # check if ligand_1 can be converted to an rdkit mol
     lig1 = convert_mol_from_smiles(ligand_1_string)
@@ -401,8 +426,17 @@ def do_crossovers_smiles_merge(
     if lig2_pair is None:
         return None
 
-    ligand_1_string = lig1_smile_pair[0]
-    ligand_2_string = lig2_pair[0]
+    # Handle both CompoundInfo objects and list format
+    from autogrow.types import CompoundInfo
+    if isinstance(lig1_smile_pair, CompoundInfo):
+        ligand_1_string = lig1_smile_pair.smiles
+    else:
+        ligand_1_string = lig1_smile_pair[0]
+    
+    if isinstance(lig2_pair, CompoundInfo):
+        ligand_2_string = lig2_pair.smiles
+    else:
+        ligand_2_string = lig2_pair[0]
 
     counter = 0
     while counter < 3:

@@ -5,7 +5,7 @@ import __future__
 
 import os
 import random
-from typing import Dict, List, Optional, Tuple, Union
+from typing import Dict, List, Optional
 
 from autogrow.types import CompoundInfo
 import rdkit  # type: ignore
@@ -178,7 +178,6 @@ def get_chosen_mol_full_data_list(
         the associated information in a random order
     """
 
-    import pdb; pdb.set_trace()
     sorted_list = sorted(usable_list_of_smiles, key=lambda x: float(x[-2]))
     weighted_order_list = []
     for smile in chosen_mol_list:
@@ -397,8 +396,19 @@ def score_and_append_diversity_scores(
     # list
 
     for i in range(len(molecules_list)):
-        if molecules_list[i][0] == fps_list_w_div_score[i][0]:
-
-            molecules_list[i].append(fps_list_w_div_score[i][-1])
+        # Handle both CompoundInfo objects and list format
+        mol_item = molecules_list[i]
+        fps_item = fps_list_w_div_score[i]
+        
+        # Get SMILES string from either format
+        mol_smiles = mol_item.smiles if hasattr(mol_item, 'smiles') else mol_item[0]
+        fps_smiles = fps_item[0]
+        
+        if mol_smiles == fps_smiles:
+            # Add diversity score to the compound
+            if hasattr(mol_item, 'diversity_score'):
+                mol_item.diversity_score = fps_list_w_div_score[i][-1]
+            else:
+                molecules_list[i].append(fps_list_w_div_score[i][-1])
 
     return molecules_list

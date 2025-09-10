@@ -284,7 +284,7 @@ def score_files_multithread(
     file_path: str,
     rescore_lig_efficiency: bool,
     lig_efficiency_scoring_object: Optional[LigEfficiency],
-) -> Optional[List[str]]:
+) -> Optional[CompoundInfo]:
     """
     Run the scoring of a single molecule.
 
@@ -299,9 +299,7 @@ def score_files_multithread(
         rescoring by ligand efficieny
 
     Returns:
-    :returns: list list_of_lig_data: information about the scored ligand.
-        Score is last index (ie. [SMILES, lig_id, lig_id_shortname, any_details,
-        fitness_score_to_use] )
+    :returns: CompoundInfo object with scoring information about the ligand
     """
 
     list_of_lig_data = scoring_object.run_scoring(file_path)

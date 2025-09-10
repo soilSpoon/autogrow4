@@ -9,6 +9,7 @@ import os
 from typing import Dict, List, Optional, Union
 
 from autogrow.docking.scoring.scoring_classes.parent_scoring_class import ParentScoring
+from autogrow.types import CompoundInfo
 
 
 class VINA(ParentScoring):
@@ -78,7 +79,7 @@ class VINA(ParentScoring):
 
         return "Not Applicable"
 
-    def run_scoring(self, file_path: str) -> Optional[List[str]]:
+    def run_scoring(self, file_path: str) -> Optional[CompoundInfo]:
         """
         Get all relevant scoring info and return as a list
 
@@ -96,7 +97,7 @@ class VINA(ParentScoring):
 
         return self.get_score_from_a_file(file_path)
 
-    def get_score_from_a_file(self, file_path: str) -> Optional[List[str]]:
+    def get_score_from_a_file(self, file_path: str) -> Optional[CompoundInfo]:
         """
         Make a list of a ligands information including its docking score.
 
@@ -140,13 +141,12 @@ class VINA(ParentScoring):
         if lig_info is None:
             return None
 
-        lig_info = [str(x) for x in lig_info]
-
+        # Return CompoundInfo object directly
         return lig_info
 
     def merge_smile_info_w_affinity_info(
         self, lig_info: List[str]
-    ) -> Optional[List[str]]:
+    ) -> Optional[CompoundInfo]:
         """
         From the info in self.smiles_dict get that info and merge that with
         the affinity info
@@ -188,15 +188,24 @@ class VINA(ParentScoring):
 
         assert self.smiles_dict is not None, "smiles_dict is None"
         if ligand_short_name in list(self.smiles_dict.keys()):
-            ligand_full_info = [
-                new_smiles_string,
-                self.smiles_dict[ligand_short_name][1],
-                *lig_info,
-            ]
-            # Convert all to strings
-            ligand_full_info = [str(x) for x in ligand_full_info]
-
-            return ligand_full_info
+            # Handle CompoundInfo objects
+            smiles_dict_entry = self.smiles_dict[ligand_short_name]
+            if isinstance(smiles_dict_entry, CompoundInfo):
+                # CompoundInfo object - extract the name
+                second_value = str(smiles_dict_entry.name)
+            else:
+                # Original list format
+                second_value = smiles_dict_entry[1]
+            
+            # Create CompoundInfo object instead of returning list
+            compound_info = CompoundInfo(
+                smiles=new_smiles_string,
+                name=second_value,
+                fitness_score=float(lig_info[2]) if len(lig_info) > 2 else None,
+                short_id=ligand_short_name
+            )
+            
+            return compound_info
         # Return None because lig name isn't in dictionary.
         # This is precautionary to prevent key errors later.
         # This should not occur

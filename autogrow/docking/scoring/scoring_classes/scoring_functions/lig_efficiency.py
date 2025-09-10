@@ -3,10 +3,11 @@ This script contains the class LigEfficiency.
 This is used to rescore a fitness metric by the number of non-hydrogen atoms.
 """
 import __future__
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 import rdkit  # type: ignore
 import rdkit.Chem as Chem  # type: ignore
+from autogrow.types import CompoundInfo
 
 # Disable the unnecessary RDKit warnings
 rdkit.RDLogger.DisableLog("rdApp.*")
@@ -53,8 +54,8 @@ class LigEfficiency(VINA):
             self.smiles_dict = smiles_dict
 
     def get_lig_efficiency_rescore_from_a_file(
-        self, file_path: str, lig_info: List[str]
-    ) -> Optional[List[str]]:
+        self, file_path: str, lig_info: Union[List[str], CompoundInfo, None]
+    ) -> Union[Optional[List[str]], Optional[CompoundInfo]]:
         """
         This function will simply add a ligand efficiency score to the end of
         the lig_info list and return said list.
@@ -74,6 +75,27 @@ class LigEfficiency(VINA):
             the docking score from the best pose.
         """
         # For saftey remove Nones and empty lists
+        if lig_info is None:
+            return None
+        
+        # Handle CompoundInfo objects
+        if isinstance(lig_info, CompoundInfo):
+            # Calculate ligand efficiency for CompoundInfo
+            if lig_info.fitness_score is None or lig_info.smiles is None:
+                return lig_info
+            
+            num_heavy_atoms = get_number_heavy_atoms(lig_info.smiles)
+            if num_heavy_atoms is None or num_heavy_atoms == 0:
+                return lig_info
+            
+            # Calculate ligand efficiency
+            ligand_efficiency = float(lig_info.fitness_score) / float(num_heavy_atoms)
+            
+            # Update the fitness score with ligand efficiency
+            lig_info.fitness_score = ligand_efficiency
+            return lig_info
+        
+        # Handle list format (legacy)
         if type(lig_info) is not list:
             return None
         if not lig_info:
